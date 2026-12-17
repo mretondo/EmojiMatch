@@ -29,34 +29,24 @@ class Score: NSManagedObject
             }
         }
 
-        set(newValue) {
-            if let newValue {
-                // get current high score from this Entity
-                let currentHighScore = Self.highScore
+    }
 
-                if currentHighScore == nil || newValue > currentHighScore! {
-                    let moc = AppEnvironment.shared.coreDataStack.moc
-
-                    // NOTE: no data is retrieved here, the database only retrieves the Entities record count
-                    if let count = try? moc.count(for: Score.fetchRequest()), count == 0 {
-                        // set first high score into empty Entity
-                        let score = Score(context: moc)
-                        score.highScore = newValue
-                    } else {
-                        // modify previous saved high score
-                        let request: NSFetchRequest<Score> = Score.fetchRequest()
-                        if let highScores = try? moc.fetch(request), !highScores.isEmpty {
-                            let score = highScores[0]   // there's only one score in the Entity
-                            score.highScore = newValue
-                        }
-                    }
-                    
-                    // Save the changes to disk
-                    AppEnvironment.shared.coreDataStack.saveMoc()
-                }
-            }
-
-            printScoreTableStats()
+    public static func updateHighScore(_ newValue: Int64) throws {
+        let stack = AppEnvironment.shared.coreDataStack
+        let request: NSFetchRequest<Score> = Score.fetchRequest()
+        let scores = try stack.moc.fetch(request)
+        if let existing = scores.max(by: { $0.highScore < $1.highScore }) {
+            guard newValue > existing.highScore else { return }
+            existing.highScore = newValue
+        } else {
+            let score = Score(context: stack.moc)
+            score.highScore = newValue
+        }
+        do {
+            try stack.saveMoc()
+        } catch {
+            stack.moc.rollback()
+            throw error
         }
     }
 

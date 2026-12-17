@@ -22,10 +22,10 @@ struct EmojiThemesView: View {
 
     @State private var showAddTheme = false
     @State private var isGCAuthenticated = false
+    @State private var gameCenterSignIn: GameCenterSignIn?
     @State private var alertTitle = ""
     @State private var alertMessage = ""
     @State private var showAlert = false
-    @State private var emojiCache: [String: String] = [:]
 
     private var highScore: Int64? {
         scores.first?.highScore
@@ -38,7 +38,7 @@ struct EmojiThemesView: View {
                 ForEach(themes) { theme in
                     if let item = ThemeItem(from: theme) {
                         NavigationLink(value: item) {
-                            ThemeRow(theme: theme, emojiCache: $emojiCache)
+                            ThemeRow(theme: theme)
                         }
                     }
                 }
@@ -51,7 +51,7 @@ struct EmojiThemesView: View {
                 CardGameView(theme: item)
             }
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .topBarLeading) {
                     Toggle(isOn: $appEnvironment.easyScoringMode) {
                         Text("Easy Scoring").font(.footnote)
                     }
@@ -76,10 +76,9 @@ struct EmojiThemesView: View {
                             .foregroundStyle(.tint)
                     }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { showAddTheme = true } label: {
-                        Image(systemName: "plus")
-                    }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add Theme", systemImage: "plus") { showAddTheme = true }
+                        .labelStyle(.iconOnly)
                 }
             }
 
@@ -124,6 +123,9 @@ struct EmojiThemesView: View {
                 }
             }
 
+            .sheet(item: $gameCenterSignIn) { presentation in
+                presentation
+            }
             .sheet(isPresented: $showAddTheme) {
                 AddThemeSheet()
             }
@@ -142,12 +144,25 @@ struct EmojiThemesView: View {
         for index in offsets {
             moc.delete(themes[index])
         }
-        try? moc.save()
+        do {
+            try moc.save()
+        } catch {
+            moc.rollback()
+            show(title: "Could not delete themes", message: error.localizedDescription)
+        }
     }
 
     private func authenticateGameCenter() {
-        GKLocalPlayer.local.authenticateHandler = { _, _ in
+        GKLocalPlayer.local.authenticateHandler = { controller, error in
             Task { @MainActor in
+                if let controller {
+                    self.gameCenterSignIn = GameCenterSignIn(controller: controller)
+                    return
+                }
+                self.gameCenterSignIn = nil
+                if let error {
+                    self.show(title: "Game Center unavailable", message: error.localizedDescription)
+                }
                 self.isGCAuthenticated = GKLocalPlayer.local.isAuthenticated
                 if self.isGCAuthenticated && self.highScore == nil {
                     await self.updateScoreFromLeaderboard()
@@ -188,11 +203,11 @@ struct EmojiThemesView: View {
             if let leaderboard = leaderboards.first {
                 let (entry, _) = try await leaderboard.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime)
                 if let gcScore = entry?.score {
-                    Score.highScore = Int64(gcScore)
+                    try Score.updateHighScore(Int64(gcScore))
                 }
             }
         } catch {
-            print("catch error leaderboard.loadEntries")
+            show(title: "Could not restore high score", message: error.localizedDescription)
         }
     }
 
@@ -207,23 +222,19 @@ struct EmojiThemesView: View {
 
 private struct ThemeRow: View {
     let theme: Theme
-    @Binding var emojiCache: [String: String]
+    @State private var selectedEmoji = "?"
+    @ScaledMetric(relativeTo: .title) private var emojiSize = 40
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(emoji)
-                .font(.system(size: 40))
+            Text(selectedEmoji)
+                .font(.system(size: emojiSize))
             Text(theme.name ?? "")
-                .font(.system(size: 40))
+                .font(.largeTitle)
         }
-    }
-
-    private var emoji: String {
-        guard let name = theme.name, let emojis = theme.emojis else { return "?" }
-        if let cached = emojiCache[name] { return cached }
-        let picked = pickRandom(from: emojis)
-        emojiCache[name] = picked
-        return picked
+        .task(id: theme.emojis) {
+            selectedEmoji = pickRandom(from: theme.emojis ?? "")
+        }
     }
 
     private func pickRandom(from emojis: String) -> String {
@@ -242,6 +253,8 @@ private struct AddThemeSheet: View {
 
     @State private var name = ""
     @State private var characters = ""
+    @State private var saveError = ""
+    @State private var showSaveError = false
 
     private var isValid: Bool { !name.isEmpty && characters.count >= 10 }
 
@@ -264,13 +277,18 @@ private struct AddThemeSheet: View {
                     Text("Must contain 10 or more characters")
                 }
             }
+            .alert("Could not save theme", isPresented: $showSaveError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(saveError)
+            }
             .navigationTitle("Create your own Theme")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Save") { save() }
                         .disabled(!isValid)
                 }
@@ -286,8 +304,14 @@ private struct AddThemeSheet: View {
             faceDownColor: UIColor(red: 0.017, green: 0.198, blue: 1, alpha: 1),
             faceUpColor: UIColor(red: 0.804, green: 0.804, blue: 0.804, alpha: 1)
         )
-        AppEnvironment.shared.coreDataStack.insertTheme(from: item)
-        dismiss()
+        do {
+            try AppEnvironment.shared.coreDataStack.insertTheme(from: item)
+            dismiss()
+        } catch {
+            moc.rollback()
+            saveError = error.localizedDescription
+            showSaveError = true
+        }
     }
 }
 

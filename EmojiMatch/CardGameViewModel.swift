@@ -20,6 +20,7 @@ final class CardGameViewModel {
     private var game: EmojiMatchModel
     private var emojiMap: [Card: String] = [:]
     private var firstTouchedCardIndex: Int?
+    @ObservationIgnored private var resolutionTask: Task<Void, Never>?
 
     init(theme: ThemeItem) {
         self.theme = theme
@@ -49,45 +50,58 @@ final class CardGameViewModel {
             return
         }
 
-        Task {
-            // Wait for the flip-up animation (0.2s lift + 0.3s easeIn + 0.3s easeOut + 0.2s lower = 1.0s total)
-            try? await Task.sleep(for: .milliseconds(1000))
+        let resolvingGameID = gameID
+        resolutionTask = Task {
+            do {
+                // Wait for the flip-up animation (0.2s lift + 0.3s easeIn + 0.3s easeOut + 0.2s lower = 1.0s total)
+                try await Task.sleep(for: .milliseconds(1000))
+                guard gameID == resolvingGameID else { return }
 
-            let matched = game.cards[index].isMatched
+                let matched = game.cards[index].isMatched
 
-            if matched {
-                // Congratulations! you found matching cards and get 1 point
-                score += 1
+                if matched {
+                    // Congratulations! you found matching cards and get 1 point
+                    score += 1
 
-                try? await Task.sleep(for: .milliseconds(800))
-                withAnimation(.easeIn(duration: 0.2)) {
-                    hiddenCardIndices.insert(faceUpIndices[0])
-                    hiddenCardIndices.insert(faceUpIndices[1])
-                }
-                try? await Task.sleep(for: .milliseconds(250))
-                resetFaceUp(at: faceUpIndices)
-
-                if game.areAllCardsMatched() {
-                    isGameOver = true
-                }
-            } else {
-                applyPenalty(for: index)
-                try? await Task.sleep(for: .milliseconds(800))
-                withAnimation(.easeInOut(duration: 0.5)) {
+                    try await Task.sleep(for: .milliseconds(800))
+                    guard gameID == resolvingGameID else { return }
+                    withAnimation(.easeIn(duration: 0.2)) {
+                        hiddenCardIndices.insert(faceUpIndices[0])
+                        hiddenCardIndices.insert(faceUpIndices[1])
+                    }
+                    try await Task.sleep(for: .milliseconds(250))
+                    guard gameID == resolvingGameID else { return }
                     resetFaceUp(at: faceUpIndices)
+
+                    if game.areAllCardsMatched() {
+                        isGameOver = true
+                    }
+                } else {
+                    applyPenalty(for: index)
+                    try await Task.sleep(for: .milliseconds(800))
+                    guard gameID == resolvingGameID else { return }
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        resetFaceUp(at: faceUpIndices)
+                    }
+                    try await Task.sleep(for: .milliseconds(550))
+                    guard gameID == resolvingGameID else { return }
+                    firstTouchedCardIndex = nil
                 }
-                try? await Task.sleep(for: .milliseconds(550))
-                firstTouchedCardIndex = nil
+
+                game.cards[faceUpIndices[0]].hasBeenSeen = true
+                game.cards[faceUpIndices[1]].hasBeenSeen = true
+
+                isInteractionDisabled = false
+            } catch {
+                // Cancellation ends the old round before it can touch a new board.
+                return
             }
-
-            game.cards[faceUpIndices[0]].hasBeenSeen = true
-            game.cards[faceUpIndices[1]].hasBeenSeen = true
-
-            isInteractionDisabled = false
         }
     }
 
     func newGame() {
+        resolutionTask?.cancel()
+        resolutionTask = nil
         let g = EmojiMatchModel(numberOfPairsOfCards: 10)
         game = g
         emojiMap = [:]

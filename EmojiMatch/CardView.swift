@@ -5,6 +5,8 @@
 import SwiftUI
 
 struct CardView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let isFaceUp: Bool
     let emoji: String
     let faceDownColor: Color
@@ -39,14 +41,23 @@ struct CardView: View {
             .opacity(frontVisible ? 1 : 0)
             .rotation3DEffect(.degrees(frontRotation), axis: (x: 0, y: 1, z: 0), perspective: 0)
         }
-        .scaleEffect(isHidden ? 0.1 : scale)
+        .scaleEffect(isHidden ? (reduceMotion ? 1 : 0.1) : scale)
         .opacity(isHidden ? 0 : 1)
         .animation(.easeIn(duration: 0.2), value: isHidden)
+        .onAppear { synchronizeAppearance() }
+        .onChange(of: reduceMotion) { _, _ in synchronizeAppearance() }
         .onChange(of: isFaceUp) { _, newValue in
+            if reduceMotion {
+                synchronizeAppearance()
+                return
+            }
             if newValue {
+                // card is currently face down so flip it to show emoji
+
                 // Phase 1: lift the card up off the table (easeIn)
                 withAnimation(.easeIn(duration: 0.2), completionCriteria: .logicallyComplete) {
-                    scale = 1.15
+                    // scale card bigger to simulate lifting from table
+                    scale = 1.09
                 } completion: {
                     // Phase 2: rotate back face to near-90° (easeIn)
                     withAnimation(.easeIn(duration: 0.3), completionCriteria: .logicallyComplete) {
@@ -66,9 +77,12 @@ struct CardView: View {
                     }
                 }
             } else {
+                // card is currently face up so flip it to hide emoji
+
                 // Phase 1: lift the card up off the table (easeIn)
                 withAnimation(.easeIn(duration: 0.2), completionCriteria: .logicallyComplete) {
-                    scale = 1.15
+                    // scale card slightly bigger (so both cards don't touch durring flipping) to simulate lifting from table
+                    scale = 1.08
                 } completion: {
                     // Phase 2: rotate front face back to near-90° (easeIn)
                     withAnimation(.easeIn(duration: 0.3), completionCriteria: .logicallyComplete) {
@@ -86,6 +100,17 @@ struct CardView: View {
                     }
                 }
             }
+        }
+    }
+
+    private func synchronizeAppearance() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            backRotation = isFaceUp ? 89.9 : 0
+            frontRotation = isFaceUp ? 0 : -89.9
+            frontVisible = isFaceUp
+            scale = 1
         }
     }
 }

@@ -20,6 +20,8 @@
 		2768F80F2FD4E1EC005C49F6 /* EmojiMatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2768F80A2FD4E1EC005C49F6 /* EmojiMatchApp.swift */; };
 		2768F8102FD4E1EC005C49F6 /* EmojiThemesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2768F80B2FD4E1EC005C49F6 /* EmojiThemesView.swift */; };
 		2768F8122FD4E1EC005C49F6 /* CardGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2768F8072FD4E1EC005C49F6 /* CardGameView.swift */; };
+		276EA0433096C19E00A3CA69 /* GameCenterSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 276EA0423096C19E00A3CA69 /* GameCenterSignIn.swift */; };
+		276EA0453096C38700A3CA69 /* CardButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 276EA0443096C38700A3CA69 /* CardButtonStyle.swift */; };
 		278EC0FF25C510F700B25F87 /* UIColorValueTransformer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 278EC0FE25C510F700B25F87 /* UIColorValueTransformer.swift */; };
 		27BBDDB723ED0A8300F1901C /* GameKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27BBDDB623ED0A8300F1901C /* GameKit.framework */; };
 		27BEB4D928E771C600B5F867 /* Theme+CoreDataClass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27BEB4D728E771C600B5F867 /* Theme+CoreDataClass.swift */; };
@@ -50,6 +52,8 @@
 		2768F8092FD4E1EC005C49F6 /* CardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardView.swift; sourceTree = "<group>"; };
 		2768F80A2FD4E1EC005C49F6 /* EmojiMatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiMatchApp.swift; sourceTree = "<group>"; };
 		2768F80B2FD4E1EC005C49F6 /* EmojiThemesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiThemesView.swift; sourceTree = "<group>"; };
+		276EA0423096C19E00A3CA69 /* GameCenterSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterSignIn.swift; sourceTree = "<group>"; };
+		276EA0443096C38700A3CA69 /* CardButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardButtonStyle.swift; sourceTree = "<group>"; };
 		278EC0FE25C510F700B25F87 /* UIColorValueTransformer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UIColorValueTransformer.swift; sourceTree = "<group>"; };
 		27BBDDB623ED0A8300F1901C /* GameKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GameKit.framework; path = System/Library/Frameworks/GameKit.framework; sourceTree = SDKROOT; };
 		27BEB4D728E771C600B5F867 /* Theme+CoreDataClass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme+CoreDataClass.swift"; sourceTree = "<group>"; };
@@ -123,15 +127,17 @@
 			isa = PBXGroup;
 			children = (
 				2768F8072FD4E1EC005C49F6 /* CardGameView.swift */,
-				2768F8082FD4E1EC005C49F6 /* CardGameViewModel.swift */,
 				2724265C308D694D00A7C9C6 /* GameCardView.swift */,
 				2768F8092FD4E1EC005C49F6 /* CardView.swift */,
+				2768F8082FD4E1EC005C49F6 /* CardGameViewModel.swift */,
 				2768F80A2FD4E1EC005C49F6 /* EmojiMatchApp.swift */,
 				2768F80B2FD4E1EC005C49F6 /* EmojiThemesView.swift */,
 				27311B752F8714F3006413FF /* FirstResponder.swift */,
 				275C674C2F09E46C00D19A71 /* AppEnvironment.swift */,
 				EAFC4CE61FB9AB1000EF2C53 /* Card.swift */,
 				EAFC4CE81FB9AC8600EF2C53 /* EmojiMatchModel.swift */,
+				276EA0423096C19E00A3CA69 /* GameCenterSignIn.swift */,
+				276EA0443096C38700A3CA69 /* CardButtonStyle.swift */,
 				2713C12C25C50E590067E664 /* CoreData */,
 				EAB24F441FB8622400FD5E4D /* Supporting Files */,
 				EA5F13131FB861A0009590B6 /* Info.plist */,
@@ -243,9 +249,11 @@
 				27311B762F8714F3006413FF /* FirstResponder.swift in Sources */,
 				275C674D2F09E46C00D19A71 /* AppEnvironment.swift in Sources */,
 				2724265D308D694D00A7C9C6 /* GameCardView.swift in Sources */,
+				276EA0453096C38700A3CA69 /* CardButtonStyle.swift in Sources */,
 				EAFC4CE71FB9AB1000EF2C53 /* Card.swift in Sources */,
 				270612FA22FF7412000EAA36 /* Model.xcdatamodeld in Sources */,
 				27BEB4D928E771C600B5F867 /* Theme+CoreDataClass.swift in Sources */,
+				276EA0433096C19E00A3CA69 /* GameCenterSignIn.swift in Sources */,
 			);
 		};
 /* End PBXSourcesBuildPhase section */

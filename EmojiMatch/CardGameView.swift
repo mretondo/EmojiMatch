@@ -6,6 +6,9 @@ import SwiftUI
 
 struct CardGameView: View {
     @State private var viewModel: CardGameViewModel
+    @State private var saveError = ""
+    @State private var showSaveError = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(theme: ThemeItem) {
         _viewModel = State(initialValue: CardGameViewModel(theme: theme))
@@ -55,12 +58,14 @@ struct CardGameView: View {
 
             if viewModel.isGameOver {
                 ZStack {
-                    SparklesView(themeName: viewModel.theme.name)
+                    if !reduceMotion {
+                        SparklesView(themeName: viewModel.theme.name)
+                    }
                     Text("Game Over!")
                         .font(.largeTitle).bold()
                         .foregroundStyle(accentColor)
                 }
-                .transition(.scale(scale: 0.25).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.25).combined(with: .opacity))
             }
         }
         .animation(.spring(dampingFraction: 0.4), value: viewModel.isGameOver)
@@ -69,17 +74,33 @@ struct CardGameView: View {
         .toolbarBackground(navBarColor, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("New Game") {
                     withAnimation(.easeInOut(duration: 0.3)) { viewModel.newGame() }
                 }
                 .foregroundStyle(accentColor)
             }
         }
+        .alert("Could not save high score", isPresented: $showSaveError) {
+            Button("Retry") { saveHighScore() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(saveError)
+        }
         .onChange(of: viewModel.isGameOver) { _, isGameOver in
             if isGameOver {
-                Score.highScore = viewModel.score
+                saveHighScore()
             }
+        }
+    }
+
+    private func saveHighScore() {
+        do {
+            try Score.updateHighScore(viewModel.score)
+        } catch {
+            AppEnvironment.shared.coreDataStack.moc.rollback()
+            saveError = error.localizedDescription
+            showSaveError = true
         }
     }
 
@@ -92,7 +113,6 @@ struct CardGameView: View {
             ForEach(0..<cardCount, id: \.self) { index in
                 GameCardView(viewModel: viewModel, index: index)
                 .frame(height: height)
-                .onTapGesture { viewModel.chooseCard(at: index) }
             }
         }
         .id(viewModel.gameID)           // forces CardView @State reset on new game
