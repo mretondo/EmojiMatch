@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import OSLog
 
 // Subclass from `NSSecureUnarchiveFromDataTransformer`
 @objc(UIColorValueTransformer)
@@ -28,16 +29,20 @@ final class UIColorValueTransformer: NSSecureUnarchiveFromDataTransformer {
         return [UIColor.self]
     }
 
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "EmojiMatch", category: "Theme colors")
+
     override func transformedValue(_ value: Any?) -> Any? {
         guard let data = value as? Data else {
-            fatalError("Wrong data type: value must be a Data object; received \(type(of: value))")
+            Self.logger.error("Unexpected theme color value")
+            return nil
         }
         return super.transformedValue(data)
     }
 
     override func reverseTransformedValue(_ value: Any?) -> Any? {
         guard let color = value as? UIColor else {
-            fatalError("Wrong data type: value must be a UIColor object; received \(type(of: value))")
+            Self.logger.error("Unexpected theme color value")
+            return nil
         }
         return super.reverseTransformedValue(color)
     }

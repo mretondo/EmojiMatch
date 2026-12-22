@@ -7,39 +7,46 @@
 
 import CoreData
 
+// Snapshot once, before any new signed-out games can change the device high score.
+enum LegacyHighScore {
+    private static let key = "legacyHighScoreOfferV1"
+
+    static func prepare(defaults: UserDefaults = .standard, read: () throws -> Int64?) rethrows {
+        guard defaults.object(forKey: key) == nil else { return }
+        if let score = try read() {
+            defaults.set(String(score), forKey: key)
+        } else {
+            finish(defaults: defaults)
+        }
+    }
+
+    static func candidate(above best: Int64?, defaults: UserDefaults = .standard) -> Int64? {
+        guard let value = defaults.string(forKey: key), let score = Int64(value),
+              best.map({ score > $0 }) ?? true else { return nil }
+        return score
+    }
+
+    static func finish(defaults: UserDefaults = .standard) {
+        defaults.set("finished", forKey: key)
+    }
+}
+
 @MainActor
 class Score: NSManagedObject
 {
-    public static var highScore: Int64? {
-        get {
-            let moc = AppEnvironment.shared.coreDataStack.moc
-            let request = fetchRequest()
-
-            do {
-                let scores = try moc.fetch(request)
-                assert(scores.count <= 1, "highScore - scores count isn't <= 1")
-
-                if scores.count == 1 {
-                    return scores[0].highScore
-                } else {
-                    return nil
-                }
-            } catch {
-                return nil
-            }
-        }
-
-    }
-
-    public static func updateHighScore(_ newValue: Int64) throws {
+    // A nil owner represents legacy and signed-out games, never a Game Center account.
+    static func updateHighScore(_ newValue: Int64, for playerID: String?) throws {
         let stack = AppEnvironment.shared.coreDataStack
         let request: NSFetchRequest<Score> = Score.fetchRequest()
-        let scores = try stack.moc.fetch(request)
-        if let existing = scores.max(by: { $0.highScore < $1.highScore }) {
-            guard newValue > existing.highScore else { return }
-            existing.highScore = newValue
+        let scores = try stack.moc.fetch(request).filter { $0.playerID == playerID }
+        if let best = scores.max(by: { $0.highScore < $1.highScore }) {
+            best.highScore = max(best.highScore, newValue)
+            for duplicate in scores where duplicate !== best {
+                stack.moc.delete(duplicate)
+            }
         } else {
             let score = Score(context: stack.moc)
+            score.playerID = playerID
             score.highScore = newValue
         }
         do {

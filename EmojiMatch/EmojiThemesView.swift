@@ -7,8 +7,6 @@ import UIKit
 import CoreData
 import GameKit
 
-private let leaderboardID = "com.mretondo.EmojiMatch27_V1"
-
 struct EmojiThemesView: View {
     @Environment(\.managedObjectContext) private var moc
     @Environment(AppEnvironment.self) private var appEnvironment
@@ -21,20 +19,30 @@ struct EmojiThemesView: View {
     private var scores: FetchedResults<Score>
 
     @State private var showAddTheme = false
-    @State private var isGCAuthenticated = false
-    @State private var gameCenterSignIn: GameCenterSignIn?
     @State private var alertTitle = ""
     @State private var alertMessage = ""
     @State private var showAlert = false
 
     private var highScore: Int64? {
-        scores.first?.highScore
+        let owner = appEnvironment.playerID
+        return scores.filter { $0.playerID == owner }.map(\.highScore).max()
     }
 
     var body: some View {
         @Bindable var appEnvironment = appEnvironment
         NavigationStack {
             List {
+                if let offer = appEnvironment.scoreOffer {
+                    Section("Previous High Score") {
+                        Text("Add this device’s previous high score of \(offer.score) to \(offer.displayName)’s profile in Match Emojis? The higher score wins. You can submit it to Game Center using Score.")
+                        Button("Add to My Profile") {
+                            resolveScoreOffer(offer, accept: true)
+                        }
+                        Button("Keep on Device Only") {
+                            resolveScoreOffer(offer, accept: false)
+                        }
+                    }
+                }
                 ForEach(themes) { theme in
                     if let item = ThemeItem(from: theme) {
                         NavigationLink(value: item) {
@@ -99,7 +107,7 @@ struct EmojiThemesView: View {
                             .padding(.horizontal, 24)
                             .padding(.vertical, 10)
                         }
-                        .disabled(!isGCAuthenticated)
+                        .disabled(appEnvironment.playerID == nil)
 
                         Divider()
                             .frame(height: 30)
@@ -116,14 +124,14 @@ struct EmojiThemesView: View {
                             .padding(.horizontal, 24)
                             .padding(.vertical, 10)
                         }
-                        .disabled(!isGCAuthenticated)
+                        .disabled(appEnvironment.playerID == nil || highScore == nil)
                     }
                     .glassEffect(in: .capsule)
                     .tint(.primary)
                 }
             }
 
-            .sheet(item: $gameCenterSignIn) { presentation in
+            .sheet(item: $appEnvironment.gameCenterSignIn) { presentation in
                 presentation
             }
             .sheet(isPresented: $showAddTheme) {
@@ -135,10 +143,23 @@ struct EmojiThemesView: View {
                 Text(alertMessage)
             }
         }
-        .onAppear { authenticateGameCenter() }
+        .task { appEnvironment.authenticateGameCenter() }
+        .onChange(of: appEnvironment.gameCenterError) { _, message in
+            guard let message else { return }
+            show(title: String(localized: "Game Center unavailable"), message: message)
+            appEnvironment.gameCenterError = nil
+        }
     }
 
     // MARK: - Private
+
+    private func resolveScoreOffer(_ offer: AppEnvironment.ScoreOffer, accept: Bool) {
+        do {
+            try appEnvironment.resolveScoreOffer(offer, accept: accept)
+        } catch {
+            show(title: String(localized: "Could not save high score"), message: error.localizedDescription)
+        }
+    }
 
     private func deleteThemes(at offsets: IndexSet) {
         for index in offsets {
@@ -152,27 +173,9 @@ struct EmojiThemesView: View {
         }
     }
 
-    private func authenticateGameCenter() {
-        GKLocalPlayer.local.authenticateHandler = { controller, error in
-            Task { @MainActor in
-                if let controller {
-                    self.gameCenterSignIn = GameCenterSignIn(controller: controller)
-                    return
-                }
-                self.gameCenterSignIn = nil
-                if let error {
-                    self.show(title: "Game Center unavailable", message: error.localizedDescription)
-                }
-                self.isGCAuthenticated = GKLocalPlayer.local.isAuthenticated
-                if self.isGCAuthenticated && self.highScore == nil {
-                    await self.updateScoreFromLeaderboard()
-                }
-            }
-        }
-    }
-
     private func submitScore() {
-        guard let highestScore = highScore else { return }
+        guard let id = appEnvironment.playerID, id == appEnvironment.currentPlayerID,
+              let highestScore = highScore else { return }
         Task { @MainActor in
             do {
                 let leaderboards = try await GKLeaderboard.loadLeaderboards(IDs: [leaderboardID])
@@ -183,6 +186,7 @@ struct EmojiThemesView: View {
                         return
                     }
                 }
+                guard id == appEnvironment.currentPlayerID else { return }
                 try await GKLeaderboard.submitScore(
                     Int(highestScore), context: 0,
                     player: GKLocalPlayer.local,
@@ -192,22 +196,6 @@ struct EmojiThemesView: View {
             } catch {
                 show(title: "Score could not be submitted.", message: error.localizedDescription)
             }
-        }
-    }
-
-    @MainActor
-    private func updateScoreFromLeaderboard() async {
-        guard GKLocalPlayer.local.isAuthenticated else { return }
-        do {
-            let leaderboards = try await GKLeaderboard.loadLeaderboards(IDs: [leaderboardID])
-            if let leaderboard = leaderboards.first {
-                let (entry, _) = try await leaderboard.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime)
-                if let gcScore = entry?.score {
-                    try Score.updateHighScore(Int64(gcScore))
-                }
-            }
-        } catch {
-            show(title: "Could not restore high score", message: error.localizedDescription)
         }
     }
 
@@ -256,7 +244,10 @@ private struct AddThemeSheet: View {
     @State private var saveError = ""
     @State private var showSaveError = false
 
-    private var isValid: Bool { !name.isEmpty && characters.count >= 10 }
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var isValid: Bool {
+        !trimmedName.isEmpty && ThemeItem.distinctCharacters(characters).count >= 10
+    }
 
     var body: some View {
         NavigationStack {
@@ -265,16 +256,11 @@ private struct AddThemeSheet: View {
                     TextField("Name", text: $name)
                     TextField("Characters", text: $characters)
                         .onChange(of: characters) { _, newValue in
-                            // Strip whitespace and duplicates, enforce single-char input
-                            let filtered = newValue
-                                .filter { !$0.isWhitespace }
-                                .reduce(into: "") { result, ch in
-                                    if !result.contains(ch) { result.append(ch) }
-                                }
+                            let filtered = ThemeItem.distinctCharacters(newValue)
                             if filtered != newValue { characters = filtered }
                         }
                 } header: {
-                    Text("Must contain 10 or more characters")
+                    Text("Enter at least 10 distinct visible characters")
                 }
             }
             .alert("Could not save theme", isPresented: $showSaveError) {
@@ -298,7 +284,7 @@ private struct AddThemeSheet: View {
 
     private func save() {
         let item = ThemeItem(
-            name: name,
+            name: trimmedName,
             emojis: characters,
             backgroundColor: .white,
             faceDownColor: UIColor(red: 0.017, green: 0.198, blue: 1, alpha: 1),

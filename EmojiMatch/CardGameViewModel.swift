@@ -16,6 +16,11 @@ final class CardGameViewModel {
     var hiddenCardIndices: Set<Int> = []
     var gameID = UUID()  // changing this forces CardView @State reset
 
+    var saveError: String?
+    private var playerID: String?
+    private var pendingFlips: Set<Int> = []
+    private(set) var flipID = UUID()
+
     let theme: ThemeItem
     private var game: EmojiMatchModel
     private var emojiMap: [Card: String] = [:]
@@ -42,12 +47,22 @@ final class CardGameViewModel {
             isInteractionDisabled = true
         }
 
+        if !game.cards.contains(where: { $0.hasBeenSeen || $0.isTransitioningToFaceUp }) {
+            playerID = AppEnvironment.shared.currentPlayerID
+        }
         game.chooseCard(at: index)
 
         let faceUpIndices = game.indicesOfTransitioningToFaceUpCardsAndFaceUpCards
         guard faceUpIndices.count == 2 else {
             firstTouchedCardIndex = index
             return
+        }
+
+        // Commit the win before navigation or New Game can cancel the animation.
+        let won = game.areAllCardsMatched()
+        if won {
+            score += 1
+            saveHighScore()
         }
 
         let resolvingGameID = gameID
@@ -61,7 +76,7 @@ final class CardGameViewModel {
 
                 if matched {
                     // Congratulations! you found matching cards and get 1 point
-                    score += 1
+                    if !won { score += 1 }
 
                     try await Task.sleep(for: .milliseconds(800))
                     guard gameID == resolvingGameID else { return }
@@ -80,18 +95,16 @@ final class CardGameViewModel {
                     applyPenalty(for: index)
                     try await Task.sleep(for: .milliseconds(800))
                     guard gameID == resolvingGameID else { return }
-                    withAnimation(.easeInOut(duration: 0.5)) {
-                        resetFaceUp(at: faceUpIndices)
-                    }
-                    try await Task.sleep(for: .milliseconds(550))
-                    guard gameID == resolvingGameID else { return }
+                    pendingFlips = Set(faceUpIndices)
+                    flipID = UUID()
+                    resetFaceUp(at: faceUpIndices)
                     firstTouchedCardIndex = nil
                 }
 
                 game.cards[faceUpIndices[0]].hasBeenSeen = true
                 game.cards[faceUpIndices[1]].hasBeenSeen = true
 
-                isInteractionDisabled = false
+                isInteractionDisabled = !pendingFlips.isEmpty
             } catch {
                 // Cancellation ends the old round before it can touch a new board.
                 return
@@ -99,7 +112,24 @@ final class CardGameViewModel {
         }
     }
 
+    func finishFlip(at index: Int, id: UUID) {
+        guard id == flipID, pendingFlips.remove(index) != nil else { return }
+        isInteractionDisabled = !pendingFlips.isEmpty
+    }
+
+    func saveHighScore() {
+        do {
+            try Score.updateHighScore(score, for: playerID)
+            saveError = nil
+        } catch {
+            saveError = error.localizedDescription
+        }
+    }
+
     func newGame() {
+        pendingFlips.removeAll()
+        saveError = nil
+        playerID = nil
         resolutionTask?.cancel()
         resolutionTask = nil
         let g = EmojiMatchModel(numberOfPairsOfCards: 10)
@@ -124,7 +154,11 @@ final class CardGameViewModel {
     }
 
     private func buildEmojiMap(from emojiChoices: String) {
-        var choices = emojiChoices
+        var choices = ThemeItem.distinctCharacters(emojiChoices)
+        // Older themes may have fewer than ten usable symbols after normalization.
+        for symbol in "0123456789" where choices.count < 10 && !choices.contains(symbol) {
+            choices.append(symbol)
+        }
         for card in game.cards {
             if emojiMap[card] == nil, !choices.isEmpty {
                 let offset = choices.count.random

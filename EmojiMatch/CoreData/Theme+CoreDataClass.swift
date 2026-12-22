@@ -27,13 +27,25 @@ struct ThemeItem: Hashable {
 }
 
 extension ThemeItem {
+    static func distinctCharacters(_ input: String) -> String {
+        var seen = Set<String>()
+        return String(input.filter { character in
+            let scalars = character.unicodeScalars
+            guard scalars.contains(where: {
+                !$0.properties.isDefaultIgnorableCodePoint && !$0.properties.isWhitespace &&
+                !CharacterSet.controlCharacters.contains($0) && !CharacterSet.nonBaseCharacters.contains($0)
+            }) else { return false }
+            // Ignore presentation selectors for comparison, keeping the original emoji intact.
+            let key = String(String.UnicodeScalarView(scalars.filter { !$0.properties.isVariationSelector }))
+            return seen.insert(key).inserted
+        })
+    }
+
     init?(from theme: Theme) {
-        guard let name = theme.name,
-              let emojis = theme.emojis,
-              let bg  = theme.backgroundColor as? UIColor,
-              let fd  = theme.faceDownColor   as? UIColor,
-              let fu  = theme.faceUpColor     as? UIColor
-        else { return nil }
+        guard let name = theme.name, let emojis = theme.emojis else { return nil }
+        let bg = theme.backgroundColor as? UIColor ?? .white
+        let fd = theme.faceDownColor as? UIColor ?? .systemBlue
+        let fu = theme.faceUpColor as? UIColor ?? .lightGray
         self.init(name: name, emojis: emojis,
                   backgroundColor: bg.clamped,
                   faceDownColor:   fd.clamped,

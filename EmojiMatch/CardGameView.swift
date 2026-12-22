@@ -6,8 +6,6 @@ import SwiftUI
 
 struct CardGameView: View {
     @State private var viewModel: CardGameViewModel
-    @State private var saveError = ""
-    @State private var showSaveError = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(theme: ThemeItem) {
@@ -81,26 +79,14 @@ struct CardGameView: View {
                 .foregroundStyle(accentColor)
             }
         }
-        .alert("Could not save high score", isPresented: $showSaveError) {
-            Button("Retry") { saveHighScore() }
+        .alert("Could not save high score", isPresented: Binding(
+            get: { viewModel.saveError != nil },
+            set: { if !$0 { viewModel.saveError = nil } }
+        )) {
+            Button("Retry") { viewModel.saveHighScore() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(saveError)
-        }
-        .onChange(of: viewModel.isGameOver) { _, isGameOver in
-            if isGameOver {
-                saveHighScore()
-            }
-        }
-    }
-
-    private func saveHighScore() {
-        do {
-            try Score.updateHighScore(viewModel.score)
-        } catch {
-            AppEnvironment.shared.coreDataStack.moc.rollback()
-            saveError = error.localizedDescription
-            showSaveError = true
+            Text(viewModel.saveError ?? "")
         }
     }
 

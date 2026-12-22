@@ -34,8 +34,13 @@ final class CoreDataStack {
                 }
                 if let loadingError { throw loadingError }
             }
-            moc.mergePolicy = NSMergePolicy.mergeByPropertyObjectTrump
-            try reseedDefaultThemesIfNeeded()
+            moc.mergePolicy = NSMergePolicy.error
+            try refreshDefaultColorsIfNeeded()
+            try LegacyHighScore.prepare {
+                let request: NSFetchRequest<Score> = Score.fetchRequest()
+                request.predicate = NSPredicate(format: "playerID == nil")
+                return try moc.fetch(request).map(\.highScore).max()
+            }
             UserDefaults.standard.set(true, forKey: "previouslyLaunched")
         } catch {
             startupError = error.localizedDescription
@@ -43,9 +48,16 @@ final class CoreDataStack {
     }
 
     func insertTheme(from item: ThemeItem) throws {
+        let name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let characters = ThemeItem.distinctCharacters(item.emojis)
+        guard !name.isEmpty, characters.count >= 10 else { throw ThemeError.invalid }
+        let request: NSFetchRequest<Theme> = Theme.fetchRequest()
+        guard try !moc.fetch(request).contains(where: {
+            $0.name?.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(name) == .orderedSame
+        }) else { throw ThemeError.duplicate }
         let theme = Theme(context: moc)
-        theme.name = item.name
-        theme.emojis = item.emojis
+        theme.name = name
+        theme.emojis = characters
         theme.backgroundColor = item.backgroundColor
         theme.faceDownColor = item.faceDownColor
         theme.faceUpColor = item.faceUpColor
@@ -74,18 +86,18 @@ final class CoreDataStack {
         )
     }
 
-    private func reseedDefaultThemesIfNeeded() throws {
+    private func refreshDefaultColorsIfNeeded() throws {
         let migrationKey = "colorComponentsMigrationV2"
         guard !UserDefaults.standard.bool(forKey: migrationKey) else { return }
         let request: NSFetchRequest<Theme> = Theme.fetchRequest()
         request.predicate = NSPredicate(format: "name IN %@", Set(Theme.defaultThemes.map { $0.name }))
         do {
             let existing = try moc.fetch(request)
-            existing.forEach { moc.delete($0) }
-            for item in Theme.defaultThemes {
-                let theme = Theme(context: moc)
-                theme.name = item.name
-                theme.emojis = item.emojis
+            // Only refresh known original content. Never recreate deletions or replace custom decks.
+            for theme in existing {
+                guard let item = Theme.defaultThemes.first(where: {
+                    $0.name == theme.name && $0.emojis == theme.emojis
+                }) else { continue }
                 theme.backgroundColor = item.backgroundColor
                 theme.faceDownColor = item.faceDownColor
                 theme.faceUpColor = item.faceUpColor
@@ -95,6 +107,19 @@ final class CoreDataStack {
         } catch {
             moc.rollback()
             throw error
+        }
+    }
+}
+
+private enum ThemeError: LocalizedError {
+    case invalid, duplicate
+
+    var errorDescription: String? {
+        switch self {
+        case .invalid:
+            String(localized: "Enter a name and at least 10 distinct visible characters.")
+        case .duplicate:
+            String(localized: "A theme with this name already exists. Choose another name.")
         }
     }
 }

@@ -9,6 +9,7 @@ struct GameCardView: View {
         // card snapshot whose equality only describes matching-pair identity.
         let card = viewModel.cards[index]
 
+        let flipID = viewModel.flipID
         Button {
             viewModel.chooseCard(at: index)
         } label: {
@@ -18,7 +19,9 @@ struct GameCardView: View {
                 faceDownColor: Color(uiColor: viewModel.theme.faceDownColor),
                 faceUpColor: Color(uiColor: viewModel.theme.faceUpColor),
                 isHidden: viewModel.hiddenCardIndices.contains(index)
-            )
+            ) {
+                viewModel.finishFlip(at: index, id: flipID)
+            }
             .accessibilityHidden(true)
         }
         .buttonStyle(CardButtonStyle())

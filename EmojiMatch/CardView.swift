@@ -12,6 +12,7 @@ struct CardView: View {
     let faceDownColor: Color
     let faceUpColor: Color
     let isHidden: Bool
+    let onFaceDown: () -> Void
 
     // Avoid exactly ±90° — rotation3DEffect produces a singular projection matrix at 90°,
     // which logs "ignoring singular matrix" warnings on every flip.
@@ -36,7 +37,14 @@ struct CardView: View {
 
             ZStack {
                 RoundedRectangle(cornerRadius: 10).fill(faceUpColor)
-                Text(emoji).font(.system(size: 47))
+                GeometryReader { proxy in
+                    let size = max(1, min(47, min(proxy.size.width, proxy.size.height) * 0.74))
+                    Text(emoji)
+                        .font(.system(size: size))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.1)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .opacity(frontVisible ? 1 : 0)
             .rotation3DEffect(.degrees(frontRotation), axis: (x: 0, y: 1, z: 0), perspective: 0)
@@ -95,7 +103,11 @@ struct CardView: View {
                             backRotation = 0
                         } completion: {
                             // Phase 4: lower the card back down onto the table (easeOut)
-                            withAnimation(.easeOut(duration: 0.2)) { scale = 1.0 }
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                scale = 1
+                            } completion: {
+                                onFaceDown()
+                            }
                         }
                     }
                 }
@@ -112,5 +124,6 @@ struct CardView: View {
             frontVisible = isFaceUp
             scale = 1
         }
+        if !isFaceUp { onFaceDown() }
     }
 }
