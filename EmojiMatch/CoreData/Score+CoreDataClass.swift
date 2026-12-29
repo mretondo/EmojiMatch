@@ -32,8 +32,7 @@ enum LegacyHighScore {
 }
 
 @MainActor
-class Score: NSManagedObject
-{
+class Score: NSManagedObject {
     // A nil owner represents legacy and signed-out games, never a Game Center account.
     static func updateHighScore(_ newValue: Int64, for playerID: String?) throws {
         let stack = AppEnvironment.shared.coreDataStack
@@ -61,9 +60,9 @@ class Score: NSManagedObject
             let request = NSFetchRequest<Score>(entityName: "Score")
             // no data is retrieved, the database only retrieves the record count
             if let count = try? moc.count(for: request) {
-                print ("\(count) Score\n")
+                print("\(count) Score\n")
             } else {
-                print ("No Score\n")
+                print("No Score\n")
             }
         }
         #endif

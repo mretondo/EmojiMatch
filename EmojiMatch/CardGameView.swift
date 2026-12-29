@@ -15,7 +15,7 @@ struct CardGameView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
-    private var bgColor:     Color { Color(uiColor: viewModel.theme.backgroundColor) }
+    private var bgColor: Color { Color(uiColor: viewModel.theme.backgroundColor) }
     private var accentColor: Color { Color(uiColor: viewModel.theme.faceDownColor) }
     private var navBarColor: Color { colorScheme == .dark ? Color(UIColor.systemBackground) : bgColor }
 
@@ -142,9 +142,9 @@ private struct SparklesView: View {
         return Color.yellow.opacity(0.85)
     }
 
-    private let angles:  [Double] = stride(from: 0, to: 360, by: 30).map { $0 }
-    private let radii:   [Double] = [80, 110, 70, 95, 120, 65, 100, 75, 115, 85, 105, 90]
-    private let sizes:   [CGFloat] = [16, 12, 20, 14, 10, 18, 15, 22, 11, 17, 13, 19]
+    private let angles: [Double] = stride(from: 0, to: 360, by: 30).map { $0 }
+    private let radii: [Double] = [80, 110, 70, 95, 120, 65, 100, 75, 115, 85, 105, 90]
+    private let sizes: [CGFloat] = [16, 12, 20, 14, 10, 18, 15, 22, 11, 17, 13, 19]
     private let periods: [Double] = [1.2, 0.9, 1.4, 1.0, 1.3, 0.8, 1.1, 1.5, 0.95, 1.25, 1.05, 0.85]
     private let offsets: [Double] = [0.0, 0.3, 0.6, 0.9, 0.12, 0.45, 0.78, 0.21, 0.54, 0.87, 0.15, 0.48]
 

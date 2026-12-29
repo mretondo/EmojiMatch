@@ -4,9 +4,8 @@
 //  This is the data Model
 //
 
-struct EmojiMatchModel
-{
-	//private(set) var cards = [Card]()
+struct EmojiMatchModel {
+	// private(set) var cards = [Card]()
     var cards = [Card]()
 
     private var indexOfOneAndOnlyFaceUpCard: Int? {
@@ -71,7 +70,6 @@ struct EmojiMatchModel
         cards.indices.filter { cards[$0].isFaceUp }
     }
 
-
 	mutating func chooseCard(at index: Int) {
         assert(cards.indices.contains(index), "EmojiMatch(at \(index)): chosen index not in cards")
 
@@ -87,7 +85,7 @@ struct EmojiMatchModel
             cards[index].isFaceUp = true
 		}
 	}
-	
+
 	init(numberOfPairsOfCards: Int) {
         assert(numberOfPairsOfCards > 0, "EmojiMatch.init(\(numberOfPairsOfCards)): must have at lease one pair of cards")
 		for _ in 1...numberOfPairsOfCards {
@@ -106,9 +104,3 @@ extension Collection {
         return count == 1 ? first : nil
     }
 }
-
-
-
-
-
-

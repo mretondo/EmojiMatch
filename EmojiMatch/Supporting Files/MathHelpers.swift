@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Double{
+extension Double {
     func integerPart() -> Int { Int(self) }
 
     func fractionalPart(toNumberOfPlaces: Int = 2) -> Int {
@@ -43,36 +43,17 @@ extension Int {
     var random: Int {
         if self > 0 {
             return Int.random(in: 0 ..< self)
-        }
-        else if self < 0 {
+        } else if self < 0 {
             // get random number in positive range then negate it
             return -Int.random(in: 0 ..< abs(self))
-        }
-        else {
+        } else {
             // no emoji to randomise
             return 0
         }
     }
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//func getNumber(playerOne: Int, playerTwo: Int) -> Int {
+// func getNumber(playerOne: Int, playerTwo: Int) -> Int {
 //    guard playerOne >= 0 && playerOne <= 1_000_000_000 && playerTwo >= 0 && playerTwo <= 1_000_000_000 else {return -1}
 //
 //    var playerOneNums: [Int]
@@ -84,9 +65,9 @@ extension Int {
 //            playerOneNums.append(i)
 //        }
 //    }
-//}
+// }
 //
-//func getNumber(playerOne: Int, playerTwo: Int) -> Int {
+// func getNumber(playerOne: Int, playerTwo: Int) -> Int {
 //    guard playerOne >= 0 && playerOne <= 1_000_000_000 && playerTwo >= 0 && playerTwo <= 1_000_000_000 else {return -1}
 //
 //    var playerOneNums: [Int] = []
@@ -110,4 +91,4 @@ extension Int {
 //
 //    return commonElements
 //
-//}
+// }

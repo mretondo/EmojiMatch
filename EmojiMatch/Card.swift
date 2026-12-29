@@ -4,16 +4,15 @@
 
 import Foundation
 
-struct Card: Hashable
-{
+struct Card: Hashable {
     func hash(into hasher: inout Hasher) {
         hasher.combine(identifier)
     }
-    
+
     static func == (lhs: Card, rhs: Card) -> Bool {
         return lhs.identifier == rhs.identifier
     }
-    
+
     var isFaceUp = false
 /*
     var isFaceUp = false {
@@ -37,16 +36,16 @@ struct Card: Hashable
     var hasBeenSeen = false
 
     private var identifier: Int
-    
+
     // Thread-safe identifier generation using actor
     private static let identifierFactory = IdentifierFactory()
-    
+
     private static func getUniqueIdentifier() -> Int {
         // Since Card creation happens synchronously, we need a synchronous approach
         // Using a lock-protected counter instead
         return identifierFactory.next()
     }
-    
+
     init() {
         self.identifier = Card.getUniqueIdentifier()
     }
@@ -115,7 +114,7 @@ struct Card: Hashable
 private final class IdentifierFactory: @unchecked Sendable {
     private var counter = 0
     private let lock = NSLock()
-    
+
     func next() -> Int {
         lock.lock()
         defer { lock.unlock() }
@@ -124,4 +123,3 @@ private final class IdentifierFactory: @unchecked Sendable {
         return value
     }
 }
-

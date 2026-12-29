@@ -48,8 +48,8 @@ extension ThemeItem {
         let fu = theme.faceUpColor as? UIColor ?? .lightGray
         self.init(name: name, emojis: emojis,
                   backgroundColor: bg.clamped,
-                  faceDownColor:   fd.clamped,
-                  faceUpColor:     fu.clamped)
+                  faceDownColor: fd.clamped,
+                  faceUpColor: fu.clamped)
     }
 }
 
@@ -61,9 +61,9 @@ extension UIColor {
     var clamped: UIColor {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         getRed(&r, green: &g, blue: &b, alpha: &a)
-        return UIColor(red:   max(0, min(1, r)),
+        return UIColor(red: max(0, min(1, r)),
                        green: max(0, min(1, g)),
-                       blue:  max(0, min(1, b)),
+                       blue: max(0, min(1, b)),
                        alpha: max(0, min(1, a)))
     }
 }
@@ -80,6 +80,6 @@ public class Theme: NSManagedObject {
         ThemeItem(name: "Travel", emojis: "🚗🚌🏎🚑🚒🚜🛴🚲🛵🚔🚠🚃🚂✈️🛩🛰🚀🛸🚁🛶⛵️🛳🚦🗽🗿🏰🏯🎢🏝🌋⛺️🏠🏛🕌⛩", backgroundColor: #colorLiteral(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0), faceDownColor: #colorLiteral(red: 0.01680417731, green: 0.1983509958, blue: 1, alpha: 1), faceUpColor: #colorLiteral(red: 0.8039215803, green: 0.8039215803, blue: 0.8039215803, alpha: 1)),
         ThemeItem(name: "Flags", emojis: "🏴‍☠️🚩🏳️‍🌈🇺🇸🇨🇦🇫🇷🇨🇳🇷🇺🇮🇳🇮🇱🇯🇵🇮🇹🎌🇲🇽🇳🇵🇳🇴🇵🇦🇨🇭🇬🇧🏁🇮🇪🇲🇾🇻🇳🇧🇩", backgroundColor: #colorLiteral(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0), faceDownColor: #colorLiteral(red: 0.01680417731, green: 0.1983509958, blue: 1, alpha: 1), faceUpColor: #colorLiteral(red: 0.8039215803, green: 0.8039215803, blue: 0.8039215803, alpha: 1)),
         ThemeItem(name: "Objects", emojis: "⌚️📱💻⌨️🖥🖨🕹🗜📀📸🎥📽🎞📞📺🧭⏰⏳📡🔦🧯🛠🧲🧨💈💊🛎🛏🛒📭📜📆📌🔍🔐🚿🧬📋📎🧷🧮🔬", backgroundColor: #colorLiteral(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0), faceDownColor: #colorLiteral(red: 0.01680417731, green: 0.1983509958, blue: 1, alpha: 1), faceUpColor: #colorLiteral(red: 0.8039215803, green: 0.8039215803, blue: 0.8039215803, alpha: 1)),
-        ThemeItem(name: "Potpourri", emojis: "🌎🍎🦕🧵🌴🌭🚀❤️🍿⭐️🥶🍉🎓🕶🤡🐝🦄🍄🌈😎🌹☔️🍪🎲🎱🥁🛵✈️🏰⛵️💾💡✏️💰🔔🥨🇺🇸📫🍒🏆👽👍🧑‍🚒👠", backgroundColor: #colorLiteral(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0), faceDownColor: #colorLiteral(red: 0.01680417731, green: 0.1983509958, blue: 1, alpha: 1), faceUpColor: #colorLiteral(red: 0.8039215803, green: 0.8039215803, blue: 0.8039215803, alpha: 1)),
+        ThemeItem(name: "Potpourri", emojis: "🌎🍎🦕🧵🌴🌭🚀❤️🍿⭐️🥶🍉🎓🕶🤡🐝🦄🍄🌈😎🌹☔️🍪🎲🎱🥁🛵✈️🏰⛵️💾💡✏️💰🔔🥨🇺🇸📫🍒🏆👽👍🧑‍🚒👠", backgroundColor: #colorLiteral(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0), faceDownColor: #colorLiteral(red: 0.01680417731, green: 0.1983509958, blue: 1, alpha: 1), faceUpColor: #colorLiteral(red: 0.8039215803, green: 0.8039215803, blue: 0.8039215803, alpha: 1))
     ]
 }
