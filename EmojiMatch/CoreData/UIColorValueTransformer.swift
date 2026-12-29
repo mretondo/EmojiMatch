@@ -29,11 +29,9 @@ final class UIColorValueTransformer: NSSecureUnarchiveFromDataTransformer {
         return [UIColor.self]
     }
 
-    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "EmojiMatch", category: "Theme colors")
-
     override func transformedValue(_ value: Any?) -> Any? {
         guard let data = value as? Data else {
-            Self.logger.error("Unexpected theme color value")
+            Logger.themeColors.error("Unexpected theme color value")
             return nil
         }
         return super.transformedValue(data)
@@ -41,7 +39,7 @@ final class UIColorValueTransformer: NSSecureUnarchiveFromDataTransformer {
 
     override func reverseTransformedValue(_ value: Any?) -> Any? {
         guard let color = value as? UIColor else {
-            Self.logger.error("Unexpected theme color value")
+            Logger.themeColors.error("Unexpected theme color value")
             return nil
         }
         return super.reverseTransformedValue(color)

@@ -11,7 +11,6 @@ struct CardView: View {
     let emoji: String
     let faceDownColor: Color
     let faceUpColor: Color
-    let isHidden: Bool
     let onFaceDown: () -> Void
 
     // Avoid exactly ±90° — rotation3DEffect produces a singular projection matrix at 90°,
@@ -37,21 +36,23 @@ struct CardView: View {
 
             ZStack {
                 RoundedRectangle(cornerRadius: 10).fill(faceUpColor)
-                GeometryReader { proxy in
-                    let size = max(1, min(47, min(proxy.size.width, proxy.size.height) * 0.74))
-                    Text(emoji)
-                        .font(.system(size: size))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.1)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Only build the emoji while the front face is showing, so a face-down
+                // card never exposes its emoji to VoiceOver or UI tests.
+                if frontVisible {
+                    GeometryReader { proxy in
+                        let size = max(1, min(47, min(proxy.size.width, proxy.size.height) * 0.74))
+                        Text(emoji)
+                            .font(.system(size: size))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.1)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
                 }
             }
             .opacity(frontVisible ? 1 : 0)
             .rotation3DEffect(.degrees(frontRotation), axis: (x: 0, y: 1, z: 0), perspective: 0)
         }
-        .scaleEffect(isHidden ? (reduceMotion ? 1 : 0.1) : scale)
-        .opacity(isHidden ? 0 : 1)
-        .animation(.easeIn(duration: 0.2), value: isHidden)
+        .scaleEffect(scale)
         .onAppear { synchronizeAppearance() }
         .onChange(of: reduceMotion) { _, _ in synchronizeAppearance() }
         .onChange(of: isFaceUp) { _, newValue in

@@ -27,8 +27,6 @@ struct Card: Hashable
     }
 */
 
-    var isTransitioningToFaceUp = false
-
     var isMatched = false
 //    var isMatched = false {
 //        didSet {

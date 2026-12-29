@@ -2,6 +2,7 @@ import Foundation
 import CoreData
 import UIKit
 import Observation
+import OSLog
 
 @MainActor
 @Observable
@@ -43,6 +44,7 @@ final class CoreDataStack {
             }
             UserDefaults.standard.set(true, forKey: "previouslyLaunched")
         } catch {
+            Logger.persistence.error("Could not load the store: \(error.localizedDescription)")
             startupError = error.localizedDescription
         }
     }
@@ -64,9 +66,16 @@ final class CoreDataStack {
         try saveMoc()
     }
 
+    /// The single save path for the app. On failure the context is rolled back so no
+    /// half-applied changes linger, and the error is rethrown for the caller to report.
     func saveMoc() throws {
         guard moc.hasChanges else { return }
-        try moc.save()
+        do {
+            try moc.save()
+        } catch {
+            moc.rollback()
+            throw error
+        }
     }
 
     private func seedStoreIfNeeded() throws {
@@ -91,23 +100,18 @@ final class CoreDataStack {
         guard !UserDefaults.standard.bool(forKey: migrationKey) else { return }
         let request: NSFetchRequest<Theme> = Theme.fetchRequest()
         request.predicate = NSPredicate(format: "name IN %@", Set(Theme.defaultThemes.map { $0.name }))
-        do {
-            let existing = try moc.fetch(request)
-            // Only refresh known original content. Never recreate deletions or replace custom decks.
-            for theme in existing {
-                guard let item = Theme.defaultThemes.first(where: {
-                    $0.name == theme.name && $0.emojis == theme.emojis
-                }) else { continue }
-                theme.backgroundColor = item.backgroundColor
-                theme.faceDownColor = item.faceDownColor
-                theme.faceUpColor = item.faceUpColor
-            }
-            try saveMoc()
-            UserDefaults.standard.set(true, forKey: migrationKey)
-        } catch {
-            moc.rollback()
-            throw error
+        let existing = try moc.fetch(request)
+        // Only refresh known original content. Never recreate deletions or replace custom decks.
+        for theme in existing {
+            guard let item = Theme.defaultThemes.first(where: {
+                $0.name == theme.name && $0.emojis == theme.emojis
+            }) else { continue }
+            theme.backgroundColor = item.backgroundColor
+            theme.faceDownColor = item.faceDownColor
+            theme.faceUpColor = item.faceUpColor
         }
+        try saveMoc()  // rolls back on failure
+        UserDefaults.standard.set(true, forKey: migrationKey)
     }
 }
 

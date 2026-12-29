@@ -79,14 +79,9 @@ struct CardGameView: View {
                 .foregroundStyle(accentColor)
             }
         }
-        .alert("Could not save high score", isPresented: Binding(
-            get: { viewModel.saveError != nil },
-            set: { if !$0 { viewModel.saveError = nil } }
-        )) {
+        .errorAlert("Could not save high score", message: $viewModel.saveError) {
             Button("Retry") { viewModel.saveHighScore() }
             Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(viewModel.saveError ?? "")
         }
     }
 

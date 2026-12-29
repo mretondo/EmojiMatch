@@ -49,12 +49,7 @@ class Score: NSManagedObject
             score.playerID = playerID
             score.highScore = newValue
         }
-        do {
-            try stack.saveMoc()
-        } catch {
-            stack.moc.rollback()
-            throw error
-        }
+        try stack.saveMoc()  // rolls back on failure
     }
 
     public static func printScoreTableStats() {

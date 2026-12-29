@@ -4,6 +4,7 @@
 
 import Observation
 import SwiftUI
+import OSLog
 
 @MainActor
 @Observable
@@ -41,18 +42,18 @@ final class CardGameViewModel {
     func chooseCard(at index: Int) {
         guard !isInteractionDisabled else { return }
         let card = cards[index]
-        guard !card.isFaceUp && !card.isTransitioningToFaceUp && !card.isMatched else { return }
+        guard !card.isFaceUp && !card.isMatched else { return }
 
-        if game.indicesOfTransitioningToFaceUpCardsAndFaceUpCards.count == 1 {
+        if game.indicesOfFaceUpCards.count == 1 {
             isInteractionDisabled = true
         }
 
-        if !game.cards.contains(where: { $0.hasBeenSeen || $0.isTransitioningToFaceUp }) {
+        if !game.cards.contains(where: { $0.hasBeenSeen || $0.isFaceUp }) {
             playerID = AppEnvironment.shared.currentPlayerID
         }
         game.chooseCard(at: index)
 
-        let faceUpIndices = game.indicesOfTransitioningToFaceUpCardsAndFaceUpCards
+        let faceUpIndices = game.indicesOfFaceUpCards
         guard faceUpIndices.count == 2 else {
             firstTouchedCardIndex = index
             return
@@ -105,6 +106,18 @@ final class CardGameViewModel {
                 game.cards[faceUpIndices[1]].hasBeenSeen = true
 
                 isInteractionDisabled = !pendingFlips.isEmpty
+
+                if !matched {
+                    // Safety net: the board normally unlocks when each CardView's flip-down
+                    // animation reports completion via finishFlip(at:id:). If a completion is
+                    // never delivered (e.g. an interrupted animation), unlock the board anyway
+                    // once the 1.0s flip-down animation should long since have finished.
+                    let roundFlipID = flipID
+                    try await Task.sleep(for: .milliseconds(1500))
+                    guard gameID == resolvingGameID, flipID == roundFlipID, !pendingFlips.isEmpty else { return }
+                    pendingFlips.removeAll()
+                    isInteractionDisabled = false
+                }
             } catch {
                 // Cancellation ends the old round before it can touch a new board.
                 return
@@ -118,10 +131,16 @@ final class CardGameViewModel {
     }
 
     func saveHighScore() {
+        // Game Center sign-in can finish after the first card is tapped (e.g. on a cold launch).
+        // Credit a game that started signed out to the player who is signed in when it is won.
+        if playerID == nil {
+            playerID = AppEnvironment.shared.currentPlayerID
+        }
         do {
             try Score.updateHighScore(score, for: playerID)
             saveError = nil
         } catch {
+            Logger.persistence.error("Could not save high score: \(error.localizedDescription)")
             saveError = error.localizedDescription
         }
     }
@@ -149,7 +168,6 @@ final class CardGameViewModel {
     private func resetFaceUp(at indices: [Int]) {
         for i in indices {
             game.cards[i].isFaceUp = false
-            game.cards[i].isTransitioningToFaceUp = false
         }
     }
 

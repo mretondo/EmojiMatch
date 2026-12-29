@@ -5,6 +5,7 @@
 import Foundation
 import Observation
 import GameKit
+import OSLog
 
 let leaderboardID = "com.mretondo.EmojiMatch27_V1"
 
@@ -50,7 +51,10 @@ final class AppEnvironment {
                 self.scoreOffer = nil
                 self.gameCenterSignIn = controller.map { GameCenterSignIn(controller: $0) }
                 self.playerID = self.currentPlayerID
-                if let error { self.gameCenterError = error.localizedDescription }
+                if let error {
+                    Logger.gameCenter.error("Authentication failed: \(error.localizedDescription)")
+                    if Self.shouldReport(error) { self.gameCenterError = error.localizedDescription }
+                }
                 guard controller == nil, let id = self.playerID else { return }
                 await self.restoreHighScore(for: id)
                 guard self.currentPlayerID == id, self.playerID == id else { return }
@@ -61,7 +65,10 @@ final class AppEnvironment {
                         self.scoreOffer = ScoreOffer(playerID: id, displayName: GKLocalPlayer.local.displayName, score: score)
                     }
                 } catch {
-                    self.gameCenterError = error.localizedDescription
+                    // Background check only: without it the player just isn't offered the
+                    // legacy score this launch, so log rather than alert (and it isn't a
+                    // Game Center failure, so it must not use the Game Center alert).
+                    Logger.persistence.error("Could not check legacy high score: \(error.localizedDescription)")
                 }
             }
         }
@@ -75,7 +82,21 @@ final class AppEnvironment {
             guard currentPlayerID == id, let entry else { return }
             try Score.updateHighScore(Int64(entry.score), for: id)
         } catch {
-            if currentPlayerID == id { gameCenterError = error.localizedDescription }
+            // Background sync only: a failure (e.g. offline at launch) just leaves the local
+            // high score as is, so log it instead of interrupting the player with an alert.
+            Logger.gameCenter.error("Could not restore high score from Game Center: \(error.localizedDescription)")
+        }
+    }
+
+    /// Errors that mean the player chose not to use Game Center are expected on every
+    /// launch, so they should not be shown as an alert.
+    private static func shouldReport(_ error: Error) -> Bool {
+        guard let gkError = error as? GKError else { return true }
+        switch gkError.code {
+        case .cancelled, .userDenied, .notAuthenticated:
+            return false
+        default:
+            return true
         }
     }
 

@@ -10,13 +10,7 @@ struct EmojiMatchModel
     var cards = [Card]()
 
     private var indexOfOneAndOnlyFaceUpCard: Int? {
-        cards.indices.filter { cards[$0].isFaceUp || cards[$0].isTransitioningToFaceUp }.oneAndOnly
-
-//        set {
-//            for i in cards.indices {
-//                cards[i].isFaceUp = (i == newValue)
-//            }
-//        }
+        cards.indices.filter { cards[$0].isFaceUp }.oneAndOnly
     }
 
     func twinCard(of index: Int) -> Card? {
@@ -73,49 +67,8 @@ struct EmojiMatchModel
         cards.allSatisfy { $0.isMatched }
     }
 
-    var faceUpCards: [Card] {
-        cards.filter { $0.isFaceUp }
-    }
-
-    var transitioningToFaceUpCards: [Card] {
-        cards.filter { $0.isTransitioningToFaceUp }
-    }
-
     var indicesOfFaceUpCards: [Int] {
-        var indices = [Int]()
-
-        for i in cards.indices {
-            if cards[i].isFaceUp {
-                indices.append(i)
-            }
-        }
-
-        return indices
-    }
-
-    var indicesOfTransitioningToFaceUpCards: [Int] {
-        var indices = [Int]()
-
-        for i in cards.indices {
-            if cards[i].isTransitioningToFaceUp {
-                indices.append(i)
-            }
-        }
-
-        return indices
-    }
-
-
-    var indicesOfTransitioningToFaceUpCardsAndFaceUpCards: [Int] {
-        var indices = [Int]()
-
-        for i in cards.indices {
-            if cards[i].isTransitioningToFaceUp || cards[i].isFaceUp {
-                indices.append(i)
-            }
-        }
-
-        return indices
+        cards.indices.filter { cards[$0].isFaceUp }
     }
 
 
@@ -131,7 +84,7 @@ struct EmojiMatchModel
                 }
             }
 
-            cards[index].isTransitioningToFaceUp = true
+            cards[index].isFaceUp = true
 		}
 	}
 	

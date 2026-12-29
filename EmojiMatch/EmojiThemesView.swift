@@ -6,6 +6,7 @@ import SwiftUI
 import UIKit
 import CoreData
 import GameKit
+import OSLog
 
 struct EmojiThemesView: View {
     @Environment(\.managedObjectContext) private var moc
@@ -146,7 +147,7 @@ struct EmojiThemesView: View {
         .task { appEnvironment.authenticateGameCenter() }
         .onChange(of: appEnvironment.gameCenterError) { _, message in
             guard let message else { return }
-            show(title: String(localized: "Game Center unavailable"), message: message)
+            show(title: "Game Center unavailable", message: message)
             appEnvironment.gameCenterError = nil
         }
     }
@@ -157,7 +158,8 @@ struct EmojiThemesView: View {
         do {
             try appEnvironment.resolveScoreOffer(offer, accept: accept)
         } catch {
-            show(title: String(localized: "Could not save high score"), message: error.localizedDescription)
+            Logger.persistence.error("Could not save offered high score: \(error.localizedDescription)")
+            show(title: "Could not save high score", message: error.localizedDescription)
         }
     }
 
@@ -166,9 +168,9 @@ struct EmojiThemesView: View {
             moc.delete(themes[index])
         }
         do {
-            try moc.save()
+            try appEnvironment.coreDataStack.saveMoc()  // rolls back on failure
         } catch {
-            moc.rollback()
+            Logger.persistence.error("Could not delete themes: \(error.localizedDescription)")
             show(title: "Could not delete themes", message: error.localizedDescription)
         }
     }
@@ -182,7 +184,7 @@ struct EmojiThemesView: View {
                 if let leaderboard = leaderboards.first {
                     let (entry, _) = try await leaderboard.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime)
                     if let existing = entry?.score, existing >= Int(highestScore) {
-                        show(title: "Your leaderboard score is already the best.", message: "")
+                        show(title: "Your leaderboard score is already the best.")
                         return
                     }
                 }
@@ -192,15 +194,16 @@ struct EmojiThemesView: View {
                     player: GKLocalPlayer.local,
                     leaderboardIDs: [leaderboardID]
                 )
-                show(title: "Success", message: "Your score was added to the Leaderboard.")
+                show(title: "Success", message: String(localized: "Your score was added to the Leaderboard."))
             } catch {
+                Logger.gameCenter.error("Could not submit score: \(error.localizedDescription)")
                 show(title: "Score could not be submitted.", message: error.localizedDescription)
             }
         }
     }
 
-    private func show(title: String, message: String) {
-        alertTitle = title
+    private func show(title: LocalizedStringResource, message: String = "") {
+        alertTitle = String(localized: title)
         alertMessage = message
         showAlert = true
     }
@@ -237,12 +240,10 @@ private struct ThemeRow: View {
 
 private struct AddThemeSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var moc
 
     @State private var name = ""
     @State private var characters = ""
-    @State private var saveError = ""
-    @State private var showSaveError = false
+    @State private var saveError: String?
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var isValid: Bool {
@@ -263,11 +264,7 @@ private struct AddThemeSheet: View {
                     Text("Enter at least 10 distinct visible characters")
                 }
             }
-            .alert("Could not save theme", isPresented: $showSaveError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(saveError)
-            }
+            .errorAlert("Could not save theme", message: $saveError)
             .navigationTitle("Create your own Theme")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -294,9 +291,9 @@ private struct AddThemeSheet: View {
             try AppEnvironment.shared.coreDataStack.insertTheme(from: item)
             dismiss()
         } catch {
-            moc.rollback()
+            // insertTheme only touches the context via saveMoc(), which rolls back on failure.
+            Logger.persistence.error("Could not save theme: \(error.localizedDescription)")
             saveError = error.localizedDescription
-            showSaveError = true
         }
     }
 }

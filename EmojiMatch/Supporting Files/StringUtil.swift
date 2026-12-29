@@ -384,8 +384,9 @@ public extension String {
     }
 
     /// Returns a new string by replacing matches of pattern with replacement.
-    func replacedMatches(of pattern: String, with replacement: String) -> String {
-        let regex = try! NSRegularExpression(pattern: pattern)
+    /// - Throws: An error if `pattern` is not a valid regular expression.
+    func replacedMatches(of pattern: String, with replacement: String) throws -> String {
+        let regex = try NSRegularExpression(pattern: pattern)
         let range = NSMakeRange(0, self.utf16.count)
 
         return regex.stringByReplacingMatches(in: self, options: [], range: range, withTemplate: replacement)
