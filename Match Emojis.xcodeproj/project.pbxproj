@@ -177,6 +177,9 @@
 			);
 			buildRules = (
 			);
+			dependencies = (
+				27D1A0032F0B000100A1B2C3 /* PBXTargetDependency */,
+			);
 			name = "Match Emojis";
 			packageProductDependencies = (
 				2723C27128FF94170050C00A /* MRUtils */,
@@ -212,6 +215,7 @@
 			mainGroup = EA5F12FB1FB861A0009590B6;
 			packageReferences = (
 				279A7B4D28BEA79500ADEBFD /* XCRemoteSwiftPackageReference "MRUtils" */,
+				27D1A0012F0B000100A1B2C3 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */,
 			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = EA5F13051FB861A0009590B6 /* Products */;
@@ -266,6 +270,13 @@
 			);
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		27D1A0032F0B000100A1B2C3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = 27D1A0022F0B000100A1B2C3 /* SwiftLintBuildToolPlugin */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		EA5F130B1FB861A0009590B6 /* Main.storyboard */ = {
@@ -508,6 +519,14 @@
 				version = 3.0.1;
 			};
 		};
+		27D1A0012F0B000100A1B2C3 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SimplyDanny/SwiftLintPlugins";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.65.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -515,6 +534,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 279A7B4D28BEA79500ADEBFD /* XCRemoteSwiftPackageReference "MRUtils" */;
 			productName = MRUtils;
+		};
+		27D1A0022F0B000100A1B2C3 /* SwiftLintBuildToolPlugin */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 27D1A0012F0B000100A1B2C3 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
+			productName = "plugin:SwiftLintBuildToolPlugin";
 		};
 /* End XCSwiftPackageProductDependency section */
 

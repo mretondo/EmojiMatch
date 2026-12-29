@@ -1,0 +1,25 @@
+# SwiftLint configuration for Match Emojis.
+# Used by the SwiftLintBuildToolPlugin (SimplyDanny/SwiftLintPlugins) that runs on every build.
+# Rule reference: https://realm.github.io/SwiftLint/rule-directory.html
+
+identifier_name:
+  # Conventional short names: loop indices, math variables and color components.
+  excluded:
+    - a
+    - b
+    - g
+    - i
+    - id
+    - n
+    - r
+    - t
+    - x
+    - y
+
+line_length:
+  warning: 120
+  error: 200
+  ignores_comments: true
+  ignores_urls: true
+  # Long user-facing strings with interpolation can't be split without changing their localization keys.
+  ignores_interpolated_strings: true
